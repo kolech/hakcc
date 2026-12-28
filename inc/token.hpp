@@ -21,11 +21,15 @@ struct IntegerConstant {
     friend bool operator!=(const IntegerConstant& lhs, const IntegerConstant& rhs) { return !(lhs == rhs); }
 };
 
-enum class Keyword { Int };
+enum class Keyword { Int, Void, Return };
 static inline const char* toString(Keyword keyword) {
   switch (keyword) {
   case Keyword::Int:
     return "int";
+  case Keyword::Void:
+    return "void";
+  case Keyword::Return:
+    return "return";
   default:
     return "unknown";
   }

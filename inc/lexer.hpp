@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <regex>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace hakcc {
@@ -14,15 +15,30 @@ template <typename C = std::vector<Token>>
 class Lexer {
   public:
     C tokenize(const std::string& input) {
-      static const std::regex identifierRegex{R"(^[a-zA-Z_][a-zA-Z0-9_]*$)"};
       C tokens;
       auto tokens_begin = std::sregex_iterator(input.begin(), input.end(), identifierRegex);
       auto tokens_end = std::sregex_iterator{};
 
-      std::transform(tokens_begin, tokens_end, std::back_inserter(tokens), [](const auto& match) { return Identifier{match.str()}; });
+      for (auto match_it = tokens_begin; match_it != tokens_end; ++match_it) {
+        const auto& match = match_it->str();
+        auto it = keywords.find(match);
+        if (it != keywords.end()) {
+          tokens.push_back(it->second);
+        } else {
+          tokens.push_back(Identifier{match});
+        }
+      }
 
       return tokens;
     }
+
+  private:
+    static inline const std::regex identifierRegex{R"(^[a-zA-Z_][a-zA-Z0-9_]*$)"};
+    // clang-format off
+    static inline const std::unordered_map<std::string, Keyword> keywords{{"int", Keyword::Int},
+                                                                          {"void", Keyword::Void},
+                                                                          {"return", Keyword::Return}};
+    // clang-format on
 };
 
 } // namespace details

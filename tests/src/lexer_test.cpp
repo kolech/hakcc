@@ -70,14 +70,6 @@ TEST(ALexer, TokenizesValidIdentifiers) {
     ASSERT_THAT(tokens.size(), 1U);
     EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
   }
-
-  /*
-  // Assert
-  const auto comparison = TokensEqual(expectedTokens, tokens);
-  if (!comparison) {
-    ADD_FAILURE() << comparison.message();
-  }
-  */
 }
 
 TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
@@ -90,6 +82,22 @@ TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
 
   // Assert
   EXPECT_TRUE(tokens.empty());
+}
+
+TEST(ALexer, TokenizesKeywords) {
+  // Arrange
+  const std::vector<std::string> inputs{"int", "void", "return"};
+  const std::vector<Token> expectedTokens{Keyword::Int, Keyword::Void, Keyword::Return};
+  Lexer lexer;
+
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    // Act
+    const auto tokens = lexer.tokenize(inputs[i]);
+
+    // Assert
+    ASSERT_THAT(tokens.size(), 1U);
+    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
+  }
 }
 
 } // namespace details
