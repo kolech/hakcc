@@ -1,4 +1,5 @@
 #include "lexer.hpp"
+#include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <ostream>
 #include <sstream>
@@ -9,12 +10,10 @@ namespace details {
 
 using AssertionResult = ::testing::AssertionResult;
 
+namespace {
 void PrintTo(const Identifier& identifier, std::ostream* output) { *output << "Identifier {\"" << identifier.value << "\"}"; }
-
 void PrintTo(const IntegerConstant& integer, std::ostream* output) { *output << "IntegerConstant {\"" << integer.value << "\"}"; }
-
 void PrintTo(Keyword keyword, std::ostream* output) { *output << "Keyword {\"" << toString(keyword) << "\"}"; }
-
 void PrintTo(Symbol symbol, std::ostream* output) { *output << "Symbol {\"" << toString(symbol) << "\"}"; }
 
 std::string DescribeToken(const Token& token) {
@@ -44,20 +43,53 @@ AssertionResult TokensEqual(const std::vector<Token>& expected, const std::vecto
   return result;
 }
 
+// clang-format off
+#define EXPECT_TOKEN_EQ(expected, actual)                                      \
+  {                                                                            \
+    const auto &expected_token = (expected);                                   \
+    const auto &actual_token = (actual);                                       \
+    if (actual_token != expected_token) {                                      \
+      ADD_FAILURE() << "Expected: " << DescribeToken(expected_token)           \
+                    << "\nActual: " << DescribeToken(actual_token);            \
+    }                                                                          \
+  }
+// clang-format on
+} // namespace
+
 TEST(ALexer, TokenizesValidIdentifiers) {
   // Arrange
-  const std::string input{"A a _ name_, name_2 "};
+  const std::vector<std::string> inputs{"A", "a", "_", "name_", "name_2"};
   const std::vector<Token> expectedTokens{Identifier{"A"}, Identifier{"a"}, Identifier{"_"}, Identifier{"name_"}, Identifier{"name_2"}};
+  Lexer lexer;
+
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    // Act
+    const auto tokens = lexer.tokenize(inputs[i]);
+
+    // Assert
+    ASSERT_THAT(tokens.size(), 1U);
+    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
+  }
+
+  /*
+  // Assert
+  const auto comparison = TokensEqual(expectedTokens, tokens);
+  if (!comparison) {
+    ADD_FAILURE() << comparison.message();
+  }
+  */
+}
+
+TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
+  // Arrange
+  const std::string input{"1name"};
   Lexer lexer;
 
   // Act
   const auto tokens = lexer.tokenize(input);
 
   // Assert
-  const auto comparison = TokensEqual(expectedTokens, tokens);
-  if (!comparison) {
-    ADD_FAILURE() << comparison.message();
-  }
+  EXPECT_TRUE(tokens.empty());
 }
 
 } // namespace details

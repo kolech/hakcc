@@ -14,6 +14,7 @@ template <typename C = std::vector<Token>>
 class Lexer {
   public:
     C tokenize(const std::string& input) {
+      static const std::regex identifierRegex{R"(^[a-zA-Z_][a-zA-Z0-9_]*$)"};
       C tokens;
       auto tokens_begin = std::sregex_iterator(input.begin(), input.end(), identifierRegex);
       auto tokens_end = std::sregex_iterator{};
@@ -22,9 +23,6 @@ class Lexer {
 
       return tokens;
     }
-
-  private:
-    inline static const std::regex identifierRegex{R"([a-zA-Z0-9_]+)"};
 };
 
 } // namespace details
