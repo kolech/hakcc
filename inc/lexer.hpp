@@ -24,7 +24,7 @@ class Lexer {
     }
 
   private:
-    inline static const std::regex identifierRegex{R"(.)"};
+    inline static const std::regex identifierRegex{R"([a-zA-Z0-9_]+)"};
 };
 
 } // namespace details
