@@ -35,11 +35,19 @@ static inline const char* toString(Keyword keyword) {
   }
 }
 
-enum class Symbol { LeftParen };
+enum class Symbol { LeftParen, RightParen, LeftBrace, RightBrace, Semicolon };
 static inline const char* toString(Symbol symbol) {
   switch (symbol) {
   case Symbol::LeftParen:
     return "(";
+  case Symbol::RightParen:
+    return ")";
+  case Symbol::LeftBrace:
+    return "{";
+  case Symbol::RightBrace:
+    return "}";
+  case Symbol::Semicolon:
+    return ";";
   default:
     return "unknown";
   }

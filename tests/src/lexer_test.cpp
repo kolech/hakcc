@@ -67,7 +67,7 @@ TEST(ALexer, TokenizesValidIdentifiers) {
     const auto tokens = lexer.tokenize(inputs[i]);
 
     // Assert
-    ASSERT_THAT(tokens.size(), 1U);
+    ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
     EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
   }
 }
@@ -95,9 +95,37 @@ TEST(ALexer, TokenizesKeywords) {
     const auto tokens = lexer.tokenize(inputs[i]);
 
     // Assert
-    ASSERT_THAT(tokens.size(), 1U);
+    ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
     EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
   }
+}
+
+TEST(ALexer, TokenizesSymbols) {
+  // Arrange
+  const std::vector<std::string> inputs{"(", ")", "{", "}", ";"};
+  const std::vector<Token> expectedTokens{Symbol::LeftParen, Symbol::RightParen, Symbol::LeftBrace, Symbol::RightBrace, Symbol::Semicolon};
+  Lexer lexer;
+
+  for (size_t i = 0; i < inputs.size(); ++i) {
+    // Act
+    const auto tokens = lexer.tokenize(inputs[i]);
+
+    // Assert
+    ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
+    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
+  }
+}
+
+TEST(ALexer, HandlesInvalidSymbols) {
+  // Arrange
+  const std::string input{"@"};
+  Lexer lexer;
+
+  // Act
+  const auto tokens = lexer.tokenize(input);
+
+  // Assert
+  EXPECT_TRUE(tokens.empty());
 }
 
 } // namespace details

@@ -16,7 +16,7 @@ class Lexer {
   public:
     C tokenize(const std::string& input) {
       C tokens;
-      auto tokens_begin = std::sregex_iterator(input.begin(), input.end(), identifierRegex);
+      auto tokens_begin = std::sregex_iterator(input.begin(), input.end(), tokenRegex);
       auto tokens_end = std::sregex_iterator{};
 
       for (auto match_it = tokens_begin; match_it != tokens_end; ++match_it) {
@@ -25,7 +25,12 @@ class Lexer {
         if (it != keywords.end()) {
           tokens.push_back(it->second);
         } else {
-          tokens.push_back(Identifier{match});
+          auto symbol_it = symbols.find(match);
+          if (symbol_it != symbols.end()) {
+            tokens.push_back(symbol_it->second);
+          } else {
+            tokens.push_back(Identifier{match});
+          }
         }
       }
 
@@ -33,11 +38,17 @@ class Lexer {
     }
 
   private:
-    static inline const std::regex identifierRegex{R"(^[a-zA-Z_][a-zA-Z0-9_]*$)"};
+    static inline const std::regex tokenRegex{R"(^[a-zA-Z_][a-zA-Z0-9_]*|[\(\)\{\};]$)"};
+
     // clang-format off
-    static inline const std::unordered_map<std::string, Keyword> keywords{{"int", Keyword::Int},
-                                                                          {"void", Keyword::Void},
-                                                                          {"return", Keyword::Return}};
+    static inline const std::unordered_map<std::string, Keyword> keywords {{"int", Keyword::Int},
+                                                                           {"void", Keyword::Void},
+                                                                           {"return", Keyword::Return}};
+    static inline const std::unordered_map<std::string, Symbol> symbols {{"(", Symbol::LeftParen},
+                                                                         {")", Symbol::RightParen},
+                                                                         {"{", Symbol::LeftBrace},
+                                                                         {"}", Symbol::RightBrace},
+                                                                         {";", Symbol::Semicolon}};
     // clang-format on
 };
 
