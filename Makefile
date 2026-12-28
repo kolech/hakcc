@@ -16,7 +16,7 @@ TEST_HEADER_OBJECTS := $(patsubst %.hpp,$(BUILD_DIR)/%.hpp.o,$(filter %.hpp,$(TE
 	$(patsubst %.h,$(BUILD_DIR)/%.h.o,$(filter %.h,$(TEST_HEADERS)))
 TEST_BIN := $(BUILD_DIR)/unit_tests
 
-all: build
+all: test
 
 build: $(SRC_OBJECTS) $(SRC_HEADER_OBJECTS)
 

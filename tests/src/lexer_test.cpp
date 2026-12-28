@@ -5,9 +5,9 @@
 namespace hakcc {
 namespace details {
 
-std::string DescribeToken(const Token &token) {
+std::string DescribeToken(const Token& token) {
   return std::visit(
-      [](const auto &value) -> std::string {
+      [](const auto& value) -> std::string {
         using T = std::decay_t<decltype(value)>;
         if constexpr (std::is_same_v<T, Identifier>) {
           return "Identifier \"" + value.value + "\"";
@@ -23,6 +23,7 @@ std::string DescribeToken(const Token &token) {
       token);
 }
 
+// clang-format off
 #define EXPECT_TOKEN_EQ(expected, actual)                                      \
   {                                                                            \
     const auto &expected_token = (expected);                                   \
@@ -32,13 +33,14 @@ std::string DescribeToken(const Token &token) {
                     << "\nActual: " << DescribeToken(actual_token);            \
     }                                                                          \
   }
+// clang-format on
 
 TEST(ALexer, TokenizesValidIdentifiers) {
   // Arrange
-  const std::vector<std::string> identifiers{"name"};
+  const std::vector<std::string> identifiers{"A", "a", "_"};
   std::string input;
-  for (const auto &identifier : identifiers) {
-    input += identifier + " ";
+  for (const auto& identifier : identifiers) {
+    input += identifier;
   }
   Lexer lexer;
 

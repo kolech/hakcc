@@ -8,32 +8,21 @@ namespace hakcc {
 namespace details {
 
 struct Identifier {
-  std::string value;
-  friend bool operator==(const Identifier &lhs, const Identifier &rhs) {
-    return lhs.value == rhs.value;
-  }
+    std::string value;
 
-  friend bool operator!=(const Identifier &lhs, const Identifier &rhs) {
-    return !(lhs == rhs);
-  }
+    friend bool operator==(const Identifier& lhs, const Identifier& rhs) { return lhs.value == rhs.value; }
+    friend bool operator!=(const Identifier& lhs, const Identifier& rhs) { return !(lhs == rhs); }
 };
 
 struct IntegerConstant {
-  std::string value;
+    std::string value;
 
-  friend bool operator==(const IntegerConstant &lhs,
-                         const IntegerConstant &rhs) {
-    return lhs.value == rhs.value;
-  }
-
-  friend bool operator!=(const IntegerConstant &lhs,
-                         const IntegerConstant &rhs) {
-    return !(lhs == rhs);
-  }
+    friend bool operator==(const IntegerConstant& lhs, const IntegerConstant& rhs) { return lhs.value == rhs.value; }
+    friend bool operator!=(const IntegerConstant& lhs, const IntegerConstant& rhs) { return !(lhs == rhs); }
 };
 
 enum class Keyword { Int };
-static inline const char *toString(Keyword keyword) {
+static inline const char* toString(Keyword keyword) {
   switch (keyword) {
   case Keyword::Int:
     return "int";
@@ -43,7 +32,7 @@ static inline const char *toString(Keyword keyword) {
 }
 
 enum class Symbol { LeftParen };
-static inline const char *toString(Symbol symbol) {
+static inline const char* toString(Symbol symbol) {
   switch (symbol) {
   case Symbol::LeftParen:
     return "(";
