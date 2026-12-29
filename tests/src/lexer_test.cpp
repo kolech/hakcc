@@ -11,8 +11,12 @@ namespace details {
 using AssertionResult = ::testing::AssertionResult;
 
 namespace {
-void PrintTo(const Identifier& identifier, std::ostream* output) { *output << "Identifier {\"" << identifier.value << "\"}"; }
-void PrintTo(const IntegerConstant& integer, std::ostream* output) { *output << "IntegerConstant {\"" << integer.value << "\"}"; }
+void PrintTo(const Identifier& identifier, std::ostream* output) {
+  *output << "Identifier {\"" << identifier.value << "\"}";
+}
+void PrintTo(const IntegerConstant& integer, std::ostream* output) {
+  *output << "IntegerConstant {\"" << integer.value << "\"}";
+}
 void PrintTo(Keyword keyword, std::ostream* output) { *output << "Keyword {\"" << toString(keyword) << "\"}"; }
 void PrintTo(Symbol symbol, std::ostream* output) { *output << "Symbol {\"" << toString(symbol) << "\"}"; }
 
@@ -58,9 +62,10 @@ AssertionResult TokensEqual(const std::vector<Token>& expected, const std::vecto
 
 TEST(ALexer, TokenizesValidIdentifiers) {
   // Arrange
-  const std::vector<std::string> inputs{"A", "a", "_", "name_", "name_2"};
-  const std::vector<Token> expectedTokens{Identifier{"A"}, Identifier{"a"}, Identifier{"_"}, Identifier{"name_"}, Identifier{"name_2"}};
   Lexer lexer;
+  const std::vector<std::string> inputs{"A", "a", "_", "name_", "name_2"};
+  const std::vector<Token> expectedTokens{Identifier{"A"}, Identifier{"a"}, Identifier{"_"}, Identifier{"name_"},
+                                          Identifier{"name_2"}};
 
   for (size_t i = 0; i < inputs.size(); ++i) {
     // Act
@@ -86,9 +91,9 @@ TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
 
 TEST(ALexer, TokenizesKeywords) {
   // Arrange
+  Lexer lexer;
   const std::vector<std::string> inputs{"int", "void", "return"};
   const std::vector<Token> expectedTokens{Keyword::Int, Keyword::Void, Keyword::Return};
-  Lexer lexer;
 
   for (size_t i = 0; i < inputs.size(); ++i) {
     // Act
@@ -102,9 +107,10 @@ TEST(ALexer, TokenizesKeywords) {
 
 TEST(ALexer, TokenizesSymbols) {
   // Arrange
-  const std::vector<std::string> inputs{"(", ")", "{", "}", ";"};
-  const std::vector<Token> expectedTokens{Symbol::LeftParen, Symbol::RightParen, Symbol::LeftBrace, Symbol::RightBrace, Symbol::Semicolon};
   Lexer lexer;
+  const std::vector<std::string> inputs{"(", ")", "{", "}", ";"};
+  const std::vector<Token> expectedTokens{Symbol::LeftParen, Symbol::RightParen, Symbol::LeftBrace, Symbol::RightBrace,
+                                          Symbol::Semicolon};
 
   for (size_t i = 0; i < inputs.size(); ++i) {
     // Act
@@ -126,6 +132,24 @@ TEST(ALexer, HandlesInvalidSymbols) {
 
   // Assert
   EXPECT_TRUE(tokens.empty());
+}
+
+TEST(ALexer, TokenizesMultipleTokens) {
+  // Arrange
+  const std::string input{"int main() { return 0; }"};
+  const std::vector<Token> expectedTokens{Keyword::Int,         Identifier{"main"}, Symbol::LeftParen,
+                                          Symbol::RightParen,   Symbol::LeftBrace,  Keyword::Return,
+                                          IntegerConstant{"0"}, Symbol::Semicolon,  Symbol::RightBrace};
+  Lexer lexer;
+
+  // Act
+  const auto tokens = lexer.tokenize(input);
+
+  // Assert
+  const auto match = TokensEqual(expectedTokens, tokens);
+  if (!match) {
+    ADD_FAILURE() << match.message();
+  }
 }
 
 } // namespace details

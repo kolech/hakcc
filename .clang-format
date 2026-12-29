@@ -2,6 +2,6 @@ BasedOnStyle: LLVM
 AlwaysBreakTemplateDeclarations: Yes
 IndentAccessModifiers: true
 AccessModifierOffset: -2
-ColumnLimit: 220 
+ColumnLimit: 120
 ReferenceAlignment: Left
 PointerAlignment: Left
