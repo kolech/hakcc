@@ -32,15 +32,14 @@ class Lexer {
 
         if (std::isdigit(c)) {
           tokenized = tokenize_integer_constant(iss);
-        } else if (is_symbol(c)) {
-          tokenized = tokenize_symbol(iss);
         } else if (is_word(c)) {
           tokenized = tokenize_identifier(iss);
-        } else { // unexpected char
-          m_tokens.clear();
-          tokenized = false;
+        } else { // must be a symbol
+          tokenized = tokenize_symbol(iss);
+          if (!tokenized) {
+            m_tokens.clear();
+          }
         }
-
         trim_ws(iss);
       }
     }
@@ -76,26 +75,47 @@ class Lexer {
     }
 
     bool tokenize_symbol(std::istream& iss) {
-      char c;
-      iss >> c;
-      m_tokens.push_back(symbols.at(c));
-      return true; // since the driver already checks if the char is a symbol, this should always succeed.
+      const static size_t max_symbol_length = 3;
+      std::string symbol;
+      const auto prev_state = iss.rdstate();
+
+      for (size_t i = 0; i < max_symbol_length && !iss.eof(); ++i) {
+        symbol.push_back(iss.peek()); // keeps the longest match
+
+        if (symbols.find(symbol) != symbols.end()) {
+          iss.get(); // consume the character
+        } else {
+          if (symbol.back() == '.') { // The next character could be '.', thus completing '...'
+            iss.get();
+          } else {
+            symbol.pop_back();
+            break;
+          }
+        }
+      }
+
+      auto it = symbols.find(symbol);
+      if (it != symbols.end()) {
+        m_tokens.push_back(it->second);
+        return true;
+      } else {
+        restore_stream(iss, prev_state, std::move(symbol));
+        return false;
+      }
     }
 
-    static bool is_symbol(char c) { return symbols.count(c); }
     static bool is_word(char c) { return std::isalpha(c) || std::isdigit(c) || c == '_'; }
     static void trim_ws(std::istream& iss) { iss >> std::ws; }
+    static void restore_stream(std::istream& iss, const std::istream::iostate state, std::string&& characters) {
+      iss.setstate(state);
+      while (!characters.empty()) { // put back the characters in reverse order of extraction
+        iss.putback(characters.back());
+        characters.pop_back();
+      }
+    }
 
-    // clang-format off
-    static inline const std::unordered_map<std::string, Keyword> keywords {{"int", Keyword::Int},
-                                                                           {"void", Keyword::Void},
-                                                                           {"return", Keyword::Return}};
-    static inline const std::unordered_map<char, Symbol> symbols {{'(', Symbol::LeftParen},
-                                                                  {')', Symbol::RightParen},
-                                                                  {'{', Symbol::LeftBrace},
-                                                                  {'}', Symbol::RightBrace},
-                                                                  {';', Symbol::Semicolon}};
-    // clang-format on
+    static inline const std::unordered_map<std::string, Keyword> keywords{
+        {"int", Keyword::Int}, {"void", Keyword::Void}, {"return", Keyword::Return}};
     C m_tokens;
 };
 

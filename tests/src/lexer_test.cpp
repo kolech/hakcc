@@ -1,4 +1,5 @@
 #include "lexer.hpp"
+#include <cctype>
 #include <gmock/gmock.h>
 #include <gtest/gtest.h>
 #include <ostream>
@@ -73,7 +74,7 @@ TEST(ALexer, TokenizesValidIdentifiers) {
 
     // Assert
     ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
-    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
+    EXPECT_TOKEN_EQ(expectedTokens[i], tokens[0]);
   }
 }
 
@@ -101,26 +102,36 @@ TEST(ALexer, TokenizesKeywords) {
 
     // Assert
     ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
-    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
+    EXPECT_TOKEN_EQ(expectedTokens[i], tokens[0]);
   }
 }
 
-TEST(ALexer, TokenizesSymbols) {
-  // Arrange
+using SymbolTestParam = std::pair<std::string, Symbol>;
+class LexerSymbolTest : public ::testing::TestWithParam<SymbolTestParam> {};
+
+TEST_P(LexerSymbolTest, TokenizesSymbol) {
+  const auto& [symbolString, symbol] = GetParam();
   Lexer lexer;
-  const std::vector<std::string> inputs{"(", ")", "{", "}", ";"};
-  const std::vector<Token> expectedTokens{Symbol::LeftParen, Symbol::RightParen, Symbol::LeftBrace, Symbol::RightBrace,
-                                          Symbol::Semicolon};
 
-  for (size_t i = 0; i < inputs.size(); ++i) {
-    // Act
-    const auto tokens = lexer.tokenize(inputs[i]);
+  const auto tokens = lexer.tokenize(symbolString);
 
-    // Assert
-    ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
-    EXPECT_TOKEN_EQ(tokens[0], expectedTokens[i]);
-  }
+  EXPECT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << symbolString;
+  EXPECT_TOKEN_EQ(Token{symbol}, tokens[0]);
 }
+
+std::vector<SymbolTestParam> SymbolCases() {
+  std::vector<SymbolTestParam> cases;
+  cases.reserve(symbols.size());
+  for (const auto& [spelling, symbol] : symbols) {
+    cases.emplace_back(spelling, symbol);
+  }
+  return cases;
+}
+
+INSTANTIATE_TEST_SUITE_P(C17Symbols, LexerSymbolTest, ::testing::ValuesIn(SymbolCases()),
+                         [](const ::testing::TestParamInfo<LexerSymbolTest::ParamType>& info) {
+                           return std::to_string(info.index);
+                         });
 
 TEST(ALexer, HandlesInvalidSymbols) {
   // Arrange
