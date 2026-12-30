@@ -14,11 +14,15 @@ SRC_HEADER_OBJECTS := $(patsubst %.hpp,$(BUILD_DIR)/%.hpp.o,$(filter %.hpp,$(SRC
 	$(patsubst %.h,$(BUILD_DIR)/%.h.o,$(filter %.h,$(SRC_HEADERS)))
 TEST_HEADER_OBJECTS := $(patsubst %.hpp,$(BUILD_DIR)/%.hpp.o,$(filter %.hpp,$(TEST_HEADERS))) \
 	$(patsubst %.h,$(BUILD_DIR)/%.h.o,$(filter %.h,$(TEST_HEADERS)))
+COMPILER_BIN := $(BUILD_DIR)/compiler
 TEST_BIN := $(BUILD_DIR)/unit_tests
 
 all: test
 
-build: $(SRC_OBJECTS) $(SRC_HEADER_OBJECTS)
+build: $(COMPILER_BIN) $(SRC_HEADER_OBJECTS)
+
+$(COMPILER_BIN): $(SRC_OBJECTS) $(SRC_HEADERS) | $(BUILD_DIR)/.dir
+	$(CXX) $(LDFLAGS) $(SRC_OBJECTS) $(LDLIBS) -o $@
 
 test: $(TEST_BIN)
 	./$(TEST_BIN)
