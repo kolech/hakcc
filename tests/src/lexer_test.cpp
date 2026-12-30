@@ -90,48 +90,40 @@ TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
   EXPECT_TRUE(tokens.empty());
 }
 
-TEST(ALexer, TokenizesKeywords) {
-  // Arrange
-  Lexer lexer;
-  const std::vector<std::string> inputs{"int", "void", "return"};
-  const std::vector<Token> expectedTokens{Keyword::Int, Keyword::Void, Keyword::Return};
+/*================ BEGIN: Test cases for valid symbols and keywords ================*/
+using TestParam = std::pair<std::string, Token>;
+class LexerTest : public ::testing::TestWithParam<TestParam> {};
 
-  for (size_t i = 0; i < inputs.size(); ++i) {
-    // Act
-    const auto tokens = lexer.tokenize(inputs[i]);
-
-    // Assert
-    ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
-    EXPECT_TOKEN_EQ(expectedTokens[i], tokens[0]);
-  }
-}
-
-using SymbolTestParam = std::pair<std::string, Symbol>;
-class LexerSymbolTest : public ::testing::TestWithParam<SymbolTestParam> {};
-
-TEST_P(LexerSymbolTest, TokenizesSymbol) {
+TEST_P(LexerTest, Tokenizes) {
   const auto& [symbolString, symbol] = GetParam();
   Lexer lexer;
 
   const auto tokens = lexer.tokenize(symbolString);
 
   EXPECT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << symbolString;
-  EXPECT_TOKEN_EQ(Token{symbol}, tokens[0]);
+  EXPECT_TOKEN_EQ(symbol, tokens[0]);
 }
 
-std::vector<SymbolTestParam> SymbolCases() {
-  std::vector<SymbolTestParam> cases;
-  cases.reserve(symbols.size());
-  for (const auto& [spelling, symbol] : symbols) {
+template <typename FixedTokens>
+std::vector<TestParam> Cases(const FixedTokens& fixedTokens) {
+  std::vector<TestParam> cases;
+  cases.reserve(fixedTokens.size());
+  for (const auto& [spelling, symbol] : fixedTokens) {
     cases.emplace_back(spelling, symbol);
   }
   return cases;
 }
 
-INSTANTIATE_TEST_SUITE_P(C17Symbols, LexerSymbolTest, ::testing::ValuesIn(SymbolCases()),
-                         [](const ::testing::TestParamInfo<LexerSymbolTest::ParamType>& info) {
+INSTANTIATE_TEST_SUITE_P(C17Symbols, LexerTest, ::testing::ValuesIn(Cases(symbols)),
+                         [](const ::testing::TestParamInfo<LexerTest::ParamType>& info) {
                            return std::to_string(info.index);
                          });
+
+INSTANTIATE_TEST_SUITE_P(C17Keywords, LexerTest, ::testing::ValuesIn(Cases(keywords)),
+                         [](const ::testing::TestParamInfo<LexerTest::ParamType>& info) {
+                           return std::to_string(info.index);
+                         });
+/*================ END: Test cases for valid symbols and keywords ================*/
 
 TEST(ALexer, HandlesInvalidSymbols) {
   // Arrange

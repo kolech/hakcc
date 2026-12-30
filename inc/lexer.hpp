@@ -1,6 +1,7 @@
 #ifndef _HAKCC_LEXER_HPP_
 #define _HAKCC_LEXER_HPP_
 
+#include "keyword.hpp"
 #include "token.hpp"
 #include <istream>
 #include <sstream>
@@ -114,8 +115,6 @@ class Lexer {
       }
     }
 
-    static inline const std::unordered_map<std::string, Keyword> keywords{
-        {"int", Keyword::Int}, {"void", Keyword::Void}, {"return", Keyword::Return}};
     C m_tokens;
 };
 
