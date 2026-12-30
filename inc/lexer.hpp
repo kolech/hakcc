@@ -1,12 +1,10 @@
 #ifndef _HAKCC_LEXER_HPP_
 #define _HAKCC_LEXER_HPP_
 
-#include "keyword.hpp"
 #include "token.hpp"
 #include <istream>
 #include <sstream>
 #include <string>
-#include <unordered_map>
 #include <vector>
 
 namespace hakcc {
@@ -37,11 +35,12 @@ class Lexer {
           tokenized = tokenize_identifier(iss);
         } else { // must be a symbol
           tokenized = tokenize_symbol(iss);
-          if (!tokenized) {
-            m_tokens.clear();
-          }
         }
         trim_ws(iss);
+      }
+
+      if (!tokenized) {
+        m_tokens.clear();
       }
     }
 
