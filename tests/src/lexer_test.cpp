@@ -61,16 +61,29 @@ AssertionResult TokensEqual(const std::vector<Token>& expected, const std::vecto
 // clang-format on
 } // namespace
 
-TEST(ALexer, TokenizesValidIdentifiers) {
+class LexerTestHelper {
+  protected:
+    std::vector<Token> tokenize(const std::string& input) {
+      std::vector<Token> tokens;
+      Tokenizer tokenizer{input.begin(), input.end(), std::back_inserter(tokens)};
+      if (!tokenizer.tokenize()) {
+        tokens.clear();
+      }
+      return tokens;
+    }
+};
+
+class ALexer : public ::testing::Test, public LexerTestHelper {};
+
+TEST_F(ALexer, TokenizesValidIdentifiers) {
   // Arrange
-  Lexer lexer;
   const std::vector<std::string> inputs{"A", "a", "_", "name_", "name_2"};
   const std::vector<Token> expectedTokens{Identifier{"A"}, Identifier{"a"}, Identifier{"_"}, Identifier{"name_"},
                                           Identifier{"name_2"}};
 
   for (size_t i = 0; i < inputs.size(); ++i) {
     // Act
-    const auto tokens = lexer.tokenize(inputs[i]);
+    const auto tokens = tokenize(inputs[i]);
 
     // Assert
     ASSERT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << inputs[i];
@@ -78,13 +91,23 @@ TEST(ALexer, TokenizesValidIdentifiers) {
   }
 }
 
-TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
+TEST_F(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
   // Arrange
   const std::string input{"1name"};
-  Lexer lexer;
 
   // Act
-  const auto tokens = lexer.tokenize(input);
+  const auto tokens = tokenize(input);
+
+  // Assert
+  EXPECT_TRUE(tokens.empty());
+}
+
+TEST_F(ALexer, HandlesEmptyInput) {
+  // Arrange
+  const std::string input{"    "};
+
+  // Act
+  const auto tokens = tokenize(input);
 
   // Assert
   EXPECT_TRUE(tokens.empty());
@@ -92,13 +115,12 @@ TEST(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
 
 /*================ BEGIN: Test cases for valid symbols and keywords ================*/
 using TestParam = std::pair<std::string, Token>;
-class LexerTest : public ::testing::TestWithParam<TestParam> {};
+class LexerTest : public ::testing::TestWithParam<TestParam>, public LexerTestHelper {};
 
 TEST_P(LexerTest, Tokenizes) {
   const auto& [symbolString, symbol] = GetParam();
-  Lexer lexer;
 
-  const auto tokens = lexer.tokenize(symbolString);
+  const auto tokens = tokenize(symbolString);
 
   EXPECT_THAT(tokens.size(), 1U) << "Failed to tokenize input: " << symbolString;
   EXPECT_TOKEN_EQ(symbol, tokens[0]);
@@ -125,28 +147,26 @@ INSTANTIATE_TEST_SUITE_P(C17Keywords, LexerTest, ::testing::ValuesIn(Cases(keywo
                          });
 /*================ END: Test cases for valid symbols and keywords ================*/
 
-TEST(ALexer, HandlesInvalidSymbols) {
+TEST_F(ALexer, HandlesInvalidSymbols) {
   // Arrange
   const std::string input{"@"};
-  Lexer lexer;
 
   // Act
-  const auto tokens = lexer.tokenize(input);
+  const auto tokens = tokenize(input);
 
   // Assert
   EXPECT_TRUE(tokens.empty());
 }
 
-TEST(ALexer, TokenizesMultipleTokens) {
+TEST_F(ALexer, TokenizesMultipleTokens) {
   // Arrange
   const std::string input{"int main() { return 0; }"};
   const std::vector<Token> expectedTokens{Keyword::Int,         Identifier{"main"}, Symbol::LeftParen,
                                           Symbol::RightParen,   Symbol::LeftBrace,  Keyword::Return,
                                           IntegerConstant{"0"}, Symbol::Semicolon,  Symbol::RightBrace};
-  Lexer lexer;
 
   // Act
-  const auto tokens = lexer.tokenize(input);
+  const auto tokens = tokenize(input);
 
   // Assert
   const auto match = TokensEqual(expectedTokens, tokens);

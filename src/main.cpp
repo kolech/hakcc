@@ -1,6 +1,7 @@
 #include "lexer.hpp"
 #include <cerrno>
 #include <cstdio>
+#include <iterator>
 #include <string>
 #include <sys/types.h>
 #include <sys/wait.h>
@@ -73,7 +74,7 @@ int main(int argc, char* argv[]) {
     return 1;
   }
 
-  hakcc::details::Lexer lexer;
-  auto tokens = lexer.tokenize(input);
-  return tokens.empty() ? 1 : 0;
+  std::vector<hakcc::details::Token> tokens;
+  const bool status = hakcc::details::tokenize(input.begin(), input.end(), std::back_inserter(tokens));
+  return status ? 0 : 1;
 }
