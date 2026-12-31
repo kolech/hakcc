@@ -1,6 +1,7 @@
 #ifndef _HAKCC_LEXER_HPP_
 #define _HAKCC_LEXER_HPP_
 
+#include "builtin_tokens.hpp"
 #include "token.hpp"
 #include <cctype>
 #include <concepts>
@@ -15,10 +16,11 @@ namespace details {
 template <typename I>
 concept AsciiSequence = std::input_iterator<I> && std::same_as<char, std::iter_value_t<I>>;
 
-template <AsciiSequence I, std::output_iterator<Token> O>
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
 class Tokenizer {
   public:
-    Tokenizer(I first, I last, O output) : m_first(first), m_last(last), m_output(output) {}
+    Tokenizer(const T& builtinTokens, I first, I last, O output)
+        : m_builtinTokens(builtinTokens), m_first(first), m_last(last), m_output(output) {}
     bool tokenize();
 
   private:
@@ -29,19 +31,20 @@ class Tokenizer {
     static bool is_word(char c);
     void emit(const Token& token);
 
+    const T& m_builtinTokens;
     I m_first;
     I m_last;
     O m_output;
 };
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-static inline bool tokenize(I first, I last, O output) {
-  Tokenizer tokenizer{first, last, output};
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+static inline bool tokenize(const T& builtinTokens, I first, I last, O output) {
+  Tokenizer tokenizer{builtinTokens, first, last, output};
   return tokenizer.tokenize();
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<I, O>::tokenize() {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+bool Tokenizer<T, I, O>::tokenize() {
   trim_leading_ws();
   if (m_first == m_last) {
     return false;
@@ -63,8 +66,8 @@ bool Tokenizer<I, O>::tokenize() {
   return tokenized;
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<I, O>::tokenize_integer_constant() {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+bool Tokenizer<T, I, O>::tokenize_integer_constant() {
   I it = m_first;
   while (it != m_last && std::isdigit(static_cast<unsigned char>(*it))) {
     ++it;
@@ -80,17 +83,17 @@ bool Tokenizer<I, O>::tokenize_integer_constant() {
   return true;
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<I, O>::tokenize_identifier() {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+bool Tokenizer<T, I, O>::tokenize_identifier() {
   I it = m_first;
   while (it != m_last && is_word(*it)) {
     ++it;
   }
 
   std::string identifier{m_first, it};
-  auto symbols_it = keywords.find(identifier);
-  if (symbols_it != keywords.end()) {
-    emit(symbols_it->second);
+  const auto builtinToken = m_builtinTokens.get(identifier);
+  if (builtinToken.has_value()) {
+    emit(builtinToken.value());
   } else {
     emit(Identifier{identifier});
   }
@@ -99,48 +102,49 @@ bool Tokenizer<I, O>::tokenize_identifier() {
   return true;
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<I, O>::tokenize_symbol() {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+bool Tokenizer<T, I, O>::tokenize_symbol() {
   const static size_t max_symbol_length = 3;
   I end = m_first;
   I longest_end = m_first;
   std::string symbol;
-  std::string longest_match;
+  std::optional<Token> longest_token;
 
   for (size_t i = 0; i < max_symbol_length && end != m_last; ++i) {
     symbol.push_back(*end);
     ++end;
 
-    if (symbols.find(symbol) != symbols.end()) {
-      longest_match = symbol;
+    auto builtinToken = m_builtinTokens.get(symbol);
+    if (builtinToken.has_value()) {
       longest_end = end;
+      longest_token = std::move(builtinToken);
     }
   }
 
-  if (longest_match.empty()) {
+  if (!longest_token.has_value()) {
     return false;
   }
 
-  emit(symbols.at(longest_match));
+  emit(longest_token.value());
   m_first = longest_end;
   return true;
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-void Tokenizer<I, O>::trim_leading_ws() {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+void Tokenizer<T, I, O>::trim_leading_ws() {
   while (m_first != m_last && std::isspace(static_cast<unsigned char>(*m_first))) {
     ++m_first;
   }
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<I, O>::is_word(char c) {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+bool Tokenizer<T, I, O>::is_word(char c) {
   const unsigned char value = static_cast<unsigned char>(c);
   return std::isalpha(value) || std::isdigit(value) || c == '_';
 }
 
-template <AsciiSequence I, std::output_iterator<Token> O>
-void Tokenizer<I, O>::emit(const Token& token) {
+template <typename T, AsciiSequence I, std::output_iterator<Token> O>
+void Tokenizer<T, I, O>::emit(const Token& token) {
   *m_output = token;
   ++m_output;
 }

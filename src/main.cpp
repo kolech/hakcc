@@ -1,3 +1,4 @@
+#include "builtin_tokens.hpp"
 #include "lexer.hpp"
 #include <cerrno>
 #include <cstdio>
@@ -75,6 +76,7 @@ int main(int argc, char* argv[]) {
   }
 
   std::vector<hakcc::details::Token> tokens;
-  const bool status = hakcc::details::tokenize(input.begin(), input.end(), std::back_inserter(tokens));
+  hakcc::details::BuiltInTokens builtinTokens;
+  const bool status = hakcc::details::tokenize(builtinTokens, input.begin(), input.end(), std::back_inserter(tokens));
   return status ? 0 : 1;
 }

@@ -1,3 +1,4 @@
+#include "builtin_tokens.hpp"
 #include "lexer.hpp"
 #include <cctype>
 #include <gmock/gmock.h>
@@ -65,7 +66,8 @@ class LexerTestHelper {
   protected:
     std::vector<Token> tokenize(const std::string& input) {
       std::vector<Token> tokens;
-      Tokenizer tokenizer{input.begin(), input.end(), std::back_inserter(tokens)};
+      BuiltInTokens builtinTokens;
+      Tokenizer tokenizer{builtinTokens, input.begin(), input.end(), std::back_inserter(tokens)};
       if (!tokenizer.tokenize()) {
         tokens.clear();
       }
@@ -126,22 +128,17 @@ TEST_P(LexerTest, Tokenizes) {
   EXPECT_TOKEN_EQ(symbol, tokens[0]);
 }
 
-template <typename FixedTokens>
-std::vector<TestParam> Cases(const FixedTokens& fixedTokens) {
+std::vector<TestParam> Cases() {
   std::vector<TestParam> cases;
-  cases.reserve(fixedTokens.size());
-  for (const auto& [spelling, symbol] : fixedTokens) {
+  BuiltInTokens builtinTokens;
+  cases.reserve(std::distance(builtinTokens.begin(), builtinTokens.end()));
+  for (const auto& [spelling, symbol] : builtinTokens) {
     cases.emplace_back(spelling, symbol);
   }
   return cases;
 }
 
-INSTANTIATE_TEST_SUITE_P(C17Symbols, LexerTest, ::testing::ValuesIn(Cases(symbols)),
-                         [](const ::testing::TestParamInfo<LexerTest::ParamType>& info) {
-                           return std::to_string(info.index);
-                         });
-
-INSTANTIATE_TEST_SUITE_P(C17Keywords, LexerTest, ::testing::ValuesIn(Cases(keywords)),
+INSTANTIATE_TEST_SUITE_P(C17BuiltInTokens, LexerTest, ::testing::ValuesIn(Cases()),
                          [](const ::testing::TestParamInfo<LexerTest::ParamType>& info) {
                            return std::to_string(info.index);
                          });
