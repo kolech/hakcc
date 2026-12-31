@@ -2,6 +2,7 @@
 #define _HAKCC_LEXER_HPP_
 
 #include "token.hpp"
+#include <cctype>
 #include <istream>
 #include <sstream>
 #include <string>
@@ -10,71 +11,79 @@
 namespace hakcc {
 namespace details {
 
-template <typename C = std::vector<Token>>
 class Lexer {
   public:
+    template <typename C = std::vector<Token>>
     C tokenize(const std::string& input) {
-      m_tokens.clear();
+      C tokens;
       std::istringstream iss{input};
-      std::istream is{iss.rdbuf()};
-      tokenize(iss);
-      return m_tokens;
+      tokenize(iss, tokens);
+      return tokens;
     }
 
   private:
-    void tokenize(std::istream& iss) {
+    template <typename C>
+    void tokenize(std::istream& iss, C& tokens) {
       bool tokenized = true;
 
       trim_ws(iss);
       while (iss && !iss.eof() && tokenized) {
         char c = iss.peek();
 
-        if (std::isdigit(c)) {
-          tokenized = tokenize_integer_constant(iss);
+        if (std::isdigit(static_cast<unsigned char>(c))) {
+          tokenized = tokenize_integer_constant(iss, tokens);
         } else if (is_word(c)) {
-          tokenized = tokenize_identifier(iss);
+          tokenized = tokenize_identifier(iss, tokens);
         } else { // must be a symbol
-          tokenized = tokenize_symbol(iss);
+          tokenized = tokenize_symbol(iss, tokens);
         }
         trim_ws(iss);
       }
 
       if (!tokenized) {
-        m_tokens.clear();
+        tokens.clear();
       }
     }
 
-    bool tokenize_integer_constant(std::istream& iss) {
+    template <typename C>
+    bool tokenize_integer_constant(std::istream& iss, C& tokens) {
       int n;
       iss >> n;
-      if (std::isalpha(iss.peek())) {
+      if (iss.fail()) {
+        return false;
+      }
+      if (std::isalpha(static_cast<unsigned char>(iss.peek()))) {
         return false; // an integer constant must end at a word boundary
       }
 
-      m_tokens.push_back(IntegerConstant{std::to_string(n)});
+      tokens.push_back(IntegerConstant{std::to_string(n)});
       return true;
     }
 
-    bool tokenize_identifier(std::istream& iss) {
+    template <typename C>
+    bool tokenize_identifier(std::istream& iss, C& tokens) {
       char c;
       std::string identifier;
       while (iss.get(c) && is_word(c)) {
         identifier.append(1, c);
       }
 
-      iss.putback(c);
+      if (iss) {
+        iss.putback(c);
+      }
 
       auto it = keywords.find(identifier);
       if (it != keywords.end()) {
-        m_tokens.push_back(it->second);
+        tokens.push_back(it->second);
       } else {
-        m_tokens.push_back(Identifier{identifier});
+        tokens.push_back(Identifier{identifier});
       }
 
       return true;
     }
 
-    bool tokenize_symbol(std::istream& iss) {
+    template <typename C>
+    bool tokenize_symbol(std::istream& iss, C& tokens) {
       const static size_t max_symbol_length = 3;
       std::string symbol;
       const auto prev_state = iss.rdstate();
@@ -96,7 +105,7 @@ class Lexer {
 
       auto it = symbols.find(symbol);
       if (it != symbols.end()) {
-        m_tokens.push_back(it->second);
+        tokens.push_back(it->second);
         return true;
       } else {
         restore_stream(iss, prev_state, std::move(symbol));
@@ -104,7 +113,10 @@ class Lexer {
       }
     }
 
-    static bool is_word(char c) { return std::isalpha(c) || std::isdigit(c) || c == '_'; }
+    static bool is_word(char c) {
+      const unsigned char value = static_cast<unsigned char>(c);
+      return std::isalpha(value) || std::isdigit(value) || c == '_';
+    }
     static void trim_ws(std::istream& iss) { iss >> std::ws; }
     static void restore_stream(std::istream& iss, const std::istream::iostate state, std::string&& characters) {
       iss.setstate(state);
@@ -113,8 +125,6 @@ class Lexer {
         characters.pop_back();
       }
     }
-
-    C m_tokens;
 };
 
 } // namespace details
