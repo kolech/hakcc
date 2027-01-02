@@ -25,6 +25,14 @@ struct IntegerConstant {
 
 using Token = std::variant<Identifier, IntegerConstant, Keyword, Symbol>;
 
+struct TokenToStringVisitor {
+    std::string operator()(const Identifier& identifier) { return identifier.value; }
+    std::string operator()(const IntegerConstant& integer_constant) { return integer_constant.value; }
+    std::string operator()(const Symbol& symbol) { return toString(symbol); }
+    std::string operator()(const Keyword& keyword) { return toString(keyword); }
+};
+static inline std::string toString(const Token& token) { return std::visit(TokenToStringVisitor{}, token); }
+
 } // namespace details
 } // namespace hakcc
 
