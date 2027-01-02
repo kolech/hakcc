@@ -1,7 +1,9 @@
 #include "builtin_tokens.hpp"
+#include "exceptions.hpp"
 #include "lexer.hpp"
 #include <cerrno>
 #include <cstdio>
+#include <iostream>
 #include <iterator>
 #include <string>
 #include <sys/types.h>
@@ -77,6 +79,11 @@ int main(int argc, char* argv[]) {
 
   std::vector<hakcc::details::Token> tokens;
   hakcc::details::BuiltInTokens builtinTokens;
-  const bool status = hakcc::details::tokenize(builtinTokens, input.begin(), input.end(), std::back_inserter(tokens));
-  return status ? 0 : 1;
+  try {
+    hakcc::details::tokenize(builtinTokens, input.begin(), input.end(), std::back_inserter(tokens));
+  } catch (const hakcc::details::InvalidToken& error) {
+    std::cerr << error.what() << " at position " << error.position() << '\n';
+    return 1;
+  }
+  return 0;
 }

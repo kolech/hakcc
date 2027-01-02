@@ -2,9 +2,11 @@
 #define _HAKCC_LEXER_HPP_
 
 #include "builtin_tokens.hpp"
+#include "exceptions.hpp"
 #include "token.hpp"
 #include <cctype>
 #include <concepts>
+#include <cstddef>
 #include <iterator>
 #include <string>
 #include <utility>
@@ -21,12 +23,12 @@ class Tokenizer {
   public:
     Tokenizer(const T& builtinTokens, I first, I last, O output)
         : m_builtinTokens(builtinTokens), m_first(first), m_last(last), m_output(output) {}
-    bool tokenize();
+    void tokenize();
 
   private:
-    bool tokenize_integer_constant();
-    bool tokenize_identifier();
-    bool tokenize_symbol();
+    void tokenize_integer_constant();
+    void tokenize_identifier();
+    void tokenize_symbol();
     void trim_leading_ws();
     static bool is_word(char c);
     void emit(const Token& token);
@@ -35,59 +37,57 @@ class Tokenizer {
     I m_first;
     I m_last;
     O m_output;
+    std::size_t m_position = 0;
 };
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
-static inline bool tokenize(const T& builtinTokens, I first, I last, O output) {
+static inline void tokenize(const T& builtinTokens, I first, I last, O output) {
   Tokenizer tokenizer{builtinTokens, first, last, output};
-  return tokenizer.tokenize();
+  tokenizer.tokenize();
 }
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<T, I, O>::tokenize() {
+void Tokenizer<T, I, O>::tokenize() {
   trim_leading_ws();
-  if (m_first == m_last) {
-    return false;
-  }
-
-  bool tokenized = true;
-  while (m_first != m_last && tokenized) {
+  while (m_first != m_last) {
     char c = *m_first;
     if (std::isdigit(static_cast<unsigned char>(c))) {
-      tokenized = tokenize_integer_constant();
+      tokenize_integer_constant();
     } else if (is_word(c)) {
-      tokenized = tokenize_identifier();
+      tokenize_identifier();
     } else {
-      tokenized = tokenize_symbol();
+      tokenize_symbol();
     }
     trim_leading_ws();
   }
-
-  return tokenized;
 }
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<T, I, O>::tokenize_integer_constant() {
+void Tokenizer<T, I, O>::tokenize_integer_constant() {
   I it = m_first;
+  std::size_t length = 0;
   while (it != m_last && std::isdigit(static_cast<unsigned char>(*it))) {
     ++it;
+    ++length;
   }
 
   if (it != m_last && std::isalpha(static_cast<unsigned char>(*it))) {
-    return false;
+    throw InvalidToken(m_position + length, "Invalid suffix on integer constant");
   }
 
   std::string raw_number{m_first, it};
   emit(IntegerConstant{std::move(raw_number)});
   m_first = it;
-  return true;
+  m_position += length;
 }
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<T, I, O>::tokenize_identifier() {
+void Tokenizer<T, I, O>::tokenize_identifier() {
   I it = m_first;
+  std::size_t length = 0;
   while (it != m_last && is_word(*it)) {
     ++it;
+    ++length;
   }
 
   std::string identifier{m_first, it};
@@ -99,14 +99,15 @@ bool Tokenizer<T, I, O>::tokenize_identifier() {
   }
 
   m_first = it;
-  return true;
+  m_position += length;
 }
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
-bool Tokenizer<T, I, O>::tokenize_symbol() {
+void Tokenizer<T, I, O>::tokenize_symbol() {
   const static size_t max_symbol_length = 3;
   I end = m_first;
   I longest_end = m_first;
+  std::size_t longest_length = 0;
   std::string symbol;
   std::optional<Token> longest_token;
 
@@ -117,23 +118,25 @@ bool Tokenizer<T, I, O>::tokenize_symbol() {
     auto builtinToken = m_builtinTokens.get(symbol);
     if (builtinToken.has_value()) {
       longest_end = end;
+      longest_length = i + 1;
       longest_token = std::move(builtinToken);
     }
   }
 
   if (!longest_token.has_value()) {
-    return false;
+    throw InvalidToken(m_position, "Unrecognized token '" + std::string(1, *m_first) + "'");
   }
 
   emit(longest_token.value());
   m_first = longest_end;
-  return true;
+  m_position += longest_length;
 }
 
 template <typename T, AsciiSequence I, std::output_iterator<Token> O>
 void Tokenizer<T, I, O>::trim_leading_ws() {
   while (m_first != m_last && std::isspace(static_cast<unsigned char>(*m_first))) {
     ++m_first;
+    ++m_position;
   }
 }
 

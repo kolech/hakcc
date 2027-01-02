@@ -68,9 +68,7 @@ class LexerTestHelper {
       std::vector<Token> tokens;
       BuiltInTokens builtinTokens;
       Tokenizer tokenizer{builtinTokens, input.begin(), input.end(), std::back_inserter(tokens)};
-      if (!tokenizer.tokenize()) {
-        tokens.clear();
-      }
+      tokenizer.tokenize();
       return tokens;
     }
 };
@@ -98,10 +96,13 @@ TEST_F(ALexer, VerifiesAnIdentifierDoesNotStartWithANumber) {
   const std::string input{"1name"};
 
   // Act
-  const auto tokens = tokenize(input);
-
   // Assert
-  EXPECT_TRUE(tokens.empty());
+  try {
+    tokenize(input);
+    FAIL() << "Expected InvalidToken";
+  } catch (const InvalidToken& error) {
+    EXPECT_EQ(error.position(), 1U);
+  }
 }
 
 TEST_F(ALexer, HandlesEmptyInput) {
@@ -149,10 +150,12 @@ TEST_F(ALexer, HandlesInvalidSymbols) {
   const std::string input{"@"};
 
   // Act
-  const auto tokens = tokenize(input);
-
-  // Assert
-  EXPECT_TRUE(tokens.empty());
+  try {
+    tokenize(input);
+    FAIL() << "Expected InvalidToken";
+  } catch (const InvalidToken& error) {
+    EXPECT_EQ(error.position(), 0U);
+  }
 }
 
 TEST_F(ALexer, TokenizesMultipleTokens) {
